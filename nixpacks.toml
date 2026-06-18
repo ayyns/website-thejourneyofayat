@@ -1,9 +1,8 @@
-# PHP untuk Railway
 [phases.setup]
-nixPkgs = ["php82", "php82Extensions.curl", "php82Extensions.mbstring", "php82Extensions.openssl", "php82Extensions.pdo", "apache-httpd"]
+nixPkgs = ["php82", "php82Extensions.curl", "php82Extensions.mbstring", "php82Extensions.openssl", "php82Extensions.pdo", "php82Extensions.session", "php82Extensions.json"]
 
 [phases.build]
 cmds = []
 
 [start]
-cmd = "apache2 -D FOREGROUND"
+cmd = "php -S 0.0.0.0:$PORT"
