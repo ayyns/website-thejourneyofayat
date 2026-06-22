@@ -137,6 +137,81 @@ $rataFuzzy = $totalData > 0
         .sort-link:hover {
             color: var(--accent-primary);
         }
+
+        /* ===== Keterangan cell ===== */
+        .ket-badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        .ket-badge.ket-danger  { background: rgba(239,68,68,.15);  color: #f87171; }
+        .ket-badge.ket-warn    { background: rgba(234,179, 8,.15); color: #fbbf24; }
+        .ket-badge.ket-ok      { background: rgba(34,197,94,.15);  color: #4ade80; }
+        .ket-badge.ket-info    { background: rgba(99,102,241,.15); color: #818cf8; }
+
+        .ket-detail {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        /* ===== Print Button ===== */
+        .btn-print {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid rgba(99,102,241,.4);
+            background: rgba(99,102,241,.1);
+            color: var(--accent-primary);
+            transition: all .2s;
+        }
+        .btn-print:hover {
+            background: rgba(99,102,241,.2);
+            border-color: rgba(99,102,241,.7);
+            transform: translateY(-1px);
+        }
+
+        /* ===== Print Styles ===== */
+        @media print {
+            body { background: #fff !important; color: #111 !important; font-family: Arial, sans-serif; }
+            .layout { display: block !important; }
+            .sidebar, .filter-bar, .no-print, .btn-print, .page-header p,
+            .summary-bar { display: none !important; }
+            .main-content { margin: 0 !important; padding: 0 !important; }
+            .card { box-shadow: none !important; border: 1px solid #ddd !important;
+                    background: #fff !important; border-radius: 0 !important; }
+            .card-header { border-bottom: 2px solid #333 !important;
+                           background: #f5f5f5 !important; padding: 12px 16px !important; }
+            .card-header h3 { color: #111 !important; font-size: 16px !important; }
+            table { width: 100% !important; border-collapse: collapse !important; font-size: 11px !important; }
+            thead tr { background: #f0f0f0 !important; }
+            th, td { border: 1px solid #ccc !important; padding: 6px 8px !important;
+                     color: #111 !important; }
+            .badge { border: 1px solid #999 !important; background: transparent !important;
+                     color: #111 !important; font-size: 10px !important; }
+            .score-bar, .hp-dots, .profile-avatar { display: none !important; }
+            .ket-badge { border: 1px solid #999 !important; background: transparent !important;
+                         color: #111 !important; font-size: 10px !important; }
+            .print-header { display: block !important; }
+            a { color: #111 !important; text-decoration: none !important; }
+            @page { margin: 15mm 10mm; size: landscape; }
+        }
+
+        /* Print header (hidden on screen) */
+        .print-header {
+            display: none;
+            margin-bottom: 16px;
+        }
+        .print-header h2 { font-size: 18px; margin: 0 0 4px; }
+        .print-header p  { font-size: 12px; color: #555; margin: 0; }
     </style>
 </head>
 
@@ -202,11 +277,28 @@ $rataFuzzy = $totalData > 0
             <div class="card animate-in">
                 <div class="card-header">
                     <h3>📊 Data Riwayat (<?= $totalData ?>)</h3>
-                    <?php if ($totalData > 0): ?>
-                        <span style="font-size:12px; color:var(--text-muted);">
-                            Diurutkan dari skor tertinggi
-                        </span>
-                    <?php endif; ?>
+                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                        <?php if ($totalData > 0): ?>
+                            <span style="font-size:12px; color:var(--text-muted);">Diurutkan dari skor tertinggi</span>
+                        <?php endif; ?>
+                        <?php if ($totalData > 0): ?>
+                            <button class="btn-print no-print" onclick="window.print()" title="Cetak laporan riwayat">
+                                🖨️ Print Laporan
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <!-- Header khusus saat print -->
+                <div class="print-header">
+                    <h2>📊 Laporan Riwayat Bermain Santri</h2>
+                    <p>The Journey of Ayat &nbsp;|&nbsp;
+                        Dicetak: <?= date('d F Y, H:i') ?>
+                        <?php if (!empty($filterKelas)): ?> &nbsp;|&nbsp; Kelas: <?= e($filterKelas) ?><?php endif; ?>
+                        <?php if (!empty($filterKategori)): ?> &nbsp;|&nbsp; Kategori: <?= e($filterKategori) ?><?php endif; ?>
+                        <?php if (!empty($search)): ?> &nbsp;|&nbsp; Cari: "<?= e($search) ?>"<?php endif; ?>
+                        &nbsp;|&nbsp; Total: <?= $totalData ?> data
+                    </p>
                 </div>
 
                 <?php if (empty($filtered)): ?>
@@ -232,16 +324,60 @@ $rataFuzzy = $totalData > 0
                                     <th>Jawaban Benar</th>
                                     <th>Waktu</th>
                                     <th>HP Tersisa</th>
+                                    <th>Keterangan</th>
                                     <th>Tanggal</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php foreach ($filtered as $i => $r):
-                                    $santri = $r['santri'] ?? [];
-                                    $skor = round($r['skor_fuzzy'] ?? 0, 1);
-                                    $hp = intval($r['hp_tersisa'] ?? 0);
-                                    $maxHp = intval($r['hp_maksimal'] ?? 3);  // default 3 jika kolom tidak ada
-                                    $maxHp = max($maxHp, $hp, 1);        // pastikan tidak 0
+                                    $santri  = $r['santri'] ?? [];
+                                    $skor    = round($r['skor_fuzzy'] ?? 0, 1);
+                                    $hp      = intval($r['hp_tersisa'] ?? 0);
+                                    $maxHp   = intval($r['hp_maksimal'] ?? 3);  // default 3 jika kolom tidak ada
+                                    $maxHp   = max($maxHp, $hp, 1);        // pastikan tidak 0
+                                    $correct = intval($r['jawaban_benar'] ?? 0);
+                                    $waktu   = floatval($r['waktu_penyelesaian'] ?? 0);
+                                    $namaLevel = $r['nama_level'] ?? '';
+
+                                    // === Generate keterangan otomatis ===
+                                    $ketList = [];
+                                    $ketClass = 'ket-ok';
+
+                                    if ($correct === 0) {
+                                        $ketList[] = '❌ Tidak berhasil menjawab quiz di level ini';
+                                        $ketClass  = 'ket-danger';
+                                    } elseif ($correct <= 2) {
+                                        $ketList[] = '⚠️ Kesulitan menjawab quiz — hanya ' . $correct . ' jawaban benar';
+                                        $ketClass  = 'ket-danger';
+                                    } elseif ($correct <= 4) {
+                                        $ketList[] = '📝 Cukup, namun masih ada ' . (($maxHp > 0 ? $maxHp : 5) - $correct) . ' soal yang perlu diperbaiki';
+                                        $ketClass  = 'ket-warn';
+                                    }
+
+                                    if ($hp === 0 && isset($r['hp_tersisa'])) {
+                                        $ketList[] = '💔 HP habis — santri kehabisan nyawa di level ini';
+                                        $ketClass  = 'ket-danger';
+                                    } elseif ($hp === 1 && isset($r['hp_tersisa'])) {
+                                        if ($ketClass === 'ket-ok') $ketClass = 'ket-warn';
+                                        $ketList[] = '⚡ HP nyaris habis (sisa 1)';
+                                    }
+
+                                    if ($waktu > 0 && $waktu > 120) {
+                                        if ($ketClass === 'ket-ok') $ketClass = 'ket-info';
+                                        $ketList[] = '⏱️ Waktu penyelesaian lama (' . formatWaktu($waktu) . ')';
+                                    }
+
+                                    if ($skor >= 80 && $correct >= 5) {
+                                        $ketList[] = '🏆 Performa sangat baik!';
+                                        if ($ketClass === 'ket-ok') $ketClass = 'ket-ok';
+                                    } elseif ($skor >= 60 && empty($ketList)) {
+                                        $ketList[] = '✅ Performa baik';
+                                    } elseif (empty($ketList)) {
+                                        $ketList[] = '📊 Performa cukup';
+                                        $ketClass  = 'ket-warn';
+                                    }
+
+                                    $ketUtama = array_shift($ketList);
                                     ?>
                                     <tr>
                                         <td data-label="No" style="color:var(--text-muted); font-size:12px;"><?= $i + 1 ?></td>
@@ -284,7 +420,6 @@ $rataFuzzy = $totalData > 0
                                         </td>
 
                                         <td data-label="Jawaban Benar">
-                                            <?php $correct = intval($r['jawaban_benar'] ?? 0); ?>
                                             <span
                                                 style="color: <?= $correct >= 5 ? 'var(--green)' : ($correct === 0 ? 'var(--red)' : 'var(--yellow)') ?>; font-weight:600;">
                                                 <?= $correct ?>
@@ -307,6 +442,14 @@ $rataFuzzy = $totalData > 0
                                             <?php else: ?>
                                                 <span style="color:var(--text-muted);">-</span>
                                             <?php endif; ?>
+                                        </td>
+
+                                        <!-- Keterangan -->
+                                        <td data-label="Keterangan" style="min-width:160px; max-width:220px;">
+                                            <span class="ket-badge <?= $ketClass ?>"><?= e($ketUtama) ?></span>
+                                            <?php foreach ($ketList as $ket): ?>
+                                                <div class="ket-detail"><?= e($ket) ?></div>
+                                            <?php endforeach; ?>
                                         </td>
 
                                         <td data-label="Tanggal"
